@@ -3,692 +3,1224 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#04060f" />
+  <meta name="color-scheme" content="dark" />
+  <meta name="description" content="Draai aan het rad en zie wie er mag beginnen met het spel." />
   <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Wie begint?" />
   <link rel="apple-touch-icon" href="https://i.imgur.com/R61jX78.png" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8E%B2%3C/text%3E%3C/svg%3E" />
   <title>Wie mag beginnen?</title>
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
     :root {
-      --blue:    #0A84FF;
-      --green:   #30D158;
-      --red:     #FF453A;
-      --purple:  #BF5AF2;
-      --orange:  #FF9F0A;
-      --teal:    #5AC8FA;
-      --text1:   #FFFFFF;
-      --text2:   rgba(235,235,245,0.60);
-      --text3:   rgba(235,235,245,0.30);
-      --sep:     rgba(84,84,88,0.55);
-      --safe-t:  env(safe-area-inset-top,    44px);
-      --safe-b:  env(safe-area-inset-bottom, 34px);
-      --safe-l:  env(safe-area-inset-left,   0px);
-      --safe-r:  env(safe-area-inset-right,  0px);
+      --blue:   #0A84FF;
+      --green:  #30D158;
+      --text1:  #FFFFFF;
+      --text2:  rgba(235,235,245,.62);
+      --text3:  rgba(235,235,245,.32);
+      --sep:    rgba(84,84,88,.55);
+      --glass:  rgba(255,255,255,.08);
+      --accent: #0A84FF;
+      --safe-t: env(safe-area-inset-top, 0px);
+      --safe-b: env(safe-area-inset-bottom, 0px);
+      --safe-l: env(safe-area-inset-left, 0px);
+      --safe-r: env(safe-area-inset-right, 0px);
+      --peek:   calc(76px + var(--safe-b));
+      --spring: cubic-bezier(.32,.72,0,1);
+      --bounce: cubic-bezier(.175,.885,.32,1.275);
     }
 
     html, body {
       height: 100%; width: 100%;
       overflow: hidden;
-      background: #000;
+      background: #04060f;
       font-family: -apple-system, "SF Pro Display", "SF Pro Text",
-                   BlinkMacSystemFont, system-ui, sans-serif;
+                   BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
       color: var(--text1);
       -webkit-text-size-adjust: 100%;
       -webkit-font-smoothing: antialiased;
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior: none;
+      touch-action: manipulation;
     }
+    button { font: inherit; color: inherit; }
+    :focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; }
 
-    /* ─── Animated backdrop ─────────────────────────────────── */
-    .bg {
-      position: fixed; inset: 0; z-index: 0;
-      background:
-        radial-gradient(ellipse 90% 55% at 15% 15%,
-          rgba(10,132,255,.38) 0%, transparent 55%),
-        radial-gradient(ellipse 70% 60% at 85% 80%,
-          rgba(191,90,242,.28) 0%, transparent 55%),
-        radial-gradient(ellipse 60% 45% at 55% 100%,
-          rgba(255,159,10,.18) 0%, transparent 55%),
-        radial-gradient(ellipse 50% 40% at 90% 10%,
-          rgba(48,209,88,.15) 0%, transparent 55%),
-        #00050f;
-      animation: bgPulse 10s ease-in-out infinite alternate;
+    /* ─── Achtergrond: bewegende lichtbollen (GPU-vriendelijk) ─── */
+    .bg { position: fixed; inset: 0; z-index: 0; overflow: hidden; }
+    .blob {
+      position: absolute; border-radius: 50%;
+      filter: blur(70px); opacity: .55;
+      will-change: transform;
     }
-    @keyframes bgPulse {
-      0%   { filter: hue-rotate(0deg)   brightness(1);   }
-      100% { filter: hue-rotate(15deg)  brightness(1.08); }
+    .blob.b1 { width: 70vmax; height: 70vmax; left: -25vmax; top: -30vmax;
+               background: #0A63FF; animation: drift1 22s ease-in-out infinite alternate; }
+    .blob.b2 { width: 60vmax; height: 60vmax; right: -25vmax; bottom: -20vmax;
+               background: #8E3BF2; animation: drift2 26s ease-in-out infinite alternate; }
+    .blob.b3 { width: 40vmax; height: 40vmax; left: 30%; bottom: -25vmax;
+               background: #FF7A00; opacity: .28; animation: drift3 30s ease-in-out infinite alternate; }
+    .blob.b4 { width: 30vmax; height: 30vmax; right: -5vmax; top: -10vmax;
+               background: #17B26A; opacity: .25; animation: drift1 24s ease-in-out infinite alternate-reverse; }
+    @keyframes drift1 { to { transform: translate(12vmax, 10vmax) scale(1.15); } }
+    @keyframes drift2 { to { transform: translate(-10vmax, -12vmax) scale(1.1); } }
+    @keyframes drift3 { to { transform: translate(-14vmax, -6vmax) scale(1.2); } }
+    .bg::after { /* zacht vignet */
+      content: ''; position: absolute; inset: 0;
+      background: radial-gradient(ellipse at 50% 40%, transparent 30%, rgba(0,0,0,.55) 100%);
     }
+    /* Winnaar-gloed in de kleur van de winnaar */
+    .glow {
+      position: fixed; inset: 0; z-index: 0; pointer-events: none;
+      background: radial-gradient(circle at 50% 42%, var(--accent) 0%, transparent 55%);
+      opacity: 0; transition: opacity .8s ease;
+    }
+    .glow.on { opacity: .28; }
 
-    /* ─── App shell ─────────────────────────────────────────── */
+    /* ─── App-shell ─────────────────────────────────────────── */
     .shell {
       position: fixed; inset: 0; z-index: 1;
       display: flex; flex-direction: column;
-      padding-top:    var(--safe-t);
-      padding-bottom: var(--safe-b);
-      padding-left:   var(--safe-l);
-      padding-right:  var(--safe-r);
+      padding: var(--safe-t) var(--safe-r) 0 var(--safe-l);
     }
 
-    /* ─── Navigation bar (iOS 26 floating style) ────────────── */
     .navbar {
-      padding: 14px 20px 10px;
-      text-align: center;
-      flex-shrink: 0;
+      padding: 14px 20px 4px;
+      text-align: center; flex-shrink: 0;
     }
     .navbar-title {
-      font-size: 17px; font-weight: 600;
-      letter-spacing: -.35px;
-      color: var(--text1);
+      font-size: 17px; font-weight: 600; letter-spacing: -.35px;
     }
 
-    /* ─── Main stage ────────────────────────────────────────── */
     .stage {
-      flex: 1;
+      flex: 1; min-height: 0;
       display: flex; flex-direction: column;
       align-items: center; justify-content: center;
-      padding: 0 20px 12px;
-      gap: 18px;
-      overflow: hidden;
+      padding: 4px 20px calc(var(--peek) + 14px);
+      gap: clamp(10px, 2.4vh, 22px);
     }
 
-    /* ─── Result card (Liquid Glass) ────────────────────────── */
-    .result-card {
-      width: 100%; max-width: 420px;
-      background: rgba(255,255,255,.08);
-      backdrop-filter: blur(48px) saturate(200%) brightness(1.1);
-      -webkit-backdrop-filter: blur(48px) saturate(200%) brightness(1.1);
-      border-radius: 32px;
-      border: 1px solid rgba(255,255,255,.18);
-      padding: 40px 28px 36px;
+    /* ─── Het rad ───────────────────────────────────────────── */
+    .wheel-wrap {
+      --size: min(84vw, 46vh, 420px);
+      position: relative;
+      width: var(--size); height: var(--size);
+      flex-shrink: 0;
+      margin-top: calc(var(--size) * .05);
+      animation: wheelIn .9s var(--bounce) both;
+    }
+    @keyframes wheelIn {
+      from { transform: scale(.6) rotate(-40deg); opacity: 0; }
+      to   { transform: none; opacity: 1; }
+    }
+    .wheel-wrap::before { /* schaduw onder het rad */
+      content: ''; position: absolute; inset: 4%;
+      border-radius: 50%;
+      box-shadow: 0 30px 70px rgba(0,0,0,.6), 0 0 0 1px rgba(255,255,255,.04);
+    }
+    .rim, .wheel, .wheel svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+    .wheel {
+      will-change: transform;
+      cursor: pointer;
+      border-radius: 50%;
+    }
+    .seg path, .seg circle { transition: opacity .5s ease, filter .5s ease; }
+    .wheel.has-winner .seg:not(.win) { opacity: .28; }
+    .seg.win path, .seg.win circle { animation: segPulse 1.2s ease-in-out infinite alternate; }
+    @keyframes segPulse { to { filter: brightness(1.3) saturate(1.15); } }
+    .seg text {
+      fill: #fff; font-weight: 700;
+      font-family: inherit; letter-spacing: -.2px;
+      paint-order: stroke; stroke: rgba(0,0,0,.18); stroke-width: 2px;
+      pointer-events: none;
+    }
+
+    .light { fill: #FFE9A8; transition: fill .15s, opacity .15s; }
+    .rim .light { opacity: .35; }
+    .rim.idle .light:nth-child(odd)  { animation: twinkle 2.4s ease-in-out infinite; }
+    .rim.idle .light:nth-child(even) { animation: twinkle 2.4s ease-in-out 1.2s infinite; }
+    @keyframes twinkle { 50% { opacity: 1; } }
+    .rim.phase-a .light:nth-child(odd),
+    .rim.phase-b .light:nth-child(even) { opacity: 1; }
+    .rim.win .light { animation: winLights .35s steps(2) infinite; }
+    @keyframes winLights { 50% { opacity: 1; } }
+
+    .pointer {
+      position: absolute; left: 50%; top: -3.5%;
+      width: 13%; height: 15%;
+      transform: translateX(-50%);
+      transform-origin: 50% 18%;
+      z-index: 3;
+      filter: drop-shadow(0 4px 6px rgba(0,0,0,.5));
+      pointer-events: none;
+    }
+
+    .hub {
+      position: absolute; left: 50%; top: 50%;
+      width: 25%; height: 25%;
+      transform: translate(-50%, -50%);
+      border-radius: 50%;
+      border: 1px solid rgba(255,255,255,.35);
+      background:
+        radial-gradient(circle at 35% 30%, rgba(255,255,255,.45), transparent 55%),
+        linear-gradient(160deg, #23262f, #0b0c11);
+      box-shadow: 0 8px 24px rgba(0,0,0,.55), inset 0 -3px 8px rgba(0,0,0,.6),
+                  inset 0 2px 1px rgba(255,255,255,.25);
+      display: grid; place-items: center;
+      font-size: calc(var(--size) * .085);
+      cursor: pointer; z-index: 2;
+      transition: transform .15s ease;
+      appearance: none;
+    }
+    .hub:active { transform: translate(-50%, -50%) scale(.92); }
+    .hub span { display: block; transition: transform .3s var(--bounce); }
+    .spinning .hub span { animation: diceRoll .5s linear infinite; }
+    @keyframes diceRoll { to { transform: rotate(360deg); } }
+
+    .empty-wheel {
+      position: absolute; inset: 9%;
+      border-radius: 50%;
+      border: 2px dashed rgba(255,255,255,.22);
+      display: none; place-items: center; text-align: center;
+      color: var(--text2); font-size: 15px; font-weight: 500;
+      padding: 22%;
+    }
+    .is-empty .empty-wheel { display: grid; }
+    .is-empty .wheel, .is-empty .hub { display: none; }
+
+    /* ─── Resultaat ─────────────────────────────────────────── */
+    .result {
       text-align: center;
-      position: relative; overflow: hidden;
-      box-shadow:
-        0 28px 80px rgba(0,0,0,.55),
-        inset 0 1.5px 0 rgba(255,255,255,.25),
-        inset 0 -1px 0 rgba(255,255,255,.06);
+      min-height: 112px;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      width: 100%; max-width: 460px;
     }
-    /* Liquid shimmer at top */
-    .result-card::before {
-      content: '';
-      position: absolute; top: 0; left: 0; right: 0; height: 50%;
-      background: radial-gradient(
-        ellipse 80% 60% at 50% 0%,
-        rgba(255,255,255,.10) 0%, transparent 70%
-      );
-      border-radius: inherit;
-      pointer-events: none;
-    }
-    /* Prismatic edge highlight */
-    .result-card::after {
-      content: '';
-      position: absolute; inset: 0;
-      border-radius: inherit;
-      background: linear-gradient(
-        135deg,
-        rgba(255,255,255,.08) 0%,
-        transparent 40%,
-        rgba(255,255,255,.04) 100%
-      );
-      pointer-events: none;
-    }
-
     .result-eyebrow {
       font-size: 12px; font-weight: 600;
-      letter-spacing: 1.2px; text-transform: uppercase;
+      letter-spacing: 1.4px; text-transform: uppercase;
       color: var(--text3);
-      margin-bottom: 14px;
+      transition: opacity .3s;
     }
     .result-name {
-      font-size: 58px; font-weight: 800;
-      letter-spacing: -2px; line-height: 1;
-      min-height: 62px;
-      background: linear-gradient(150deg, #fff 30%, rgba(255,255,255,.7) 100%);
-      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
-      background-clip: text;
-      position: relative; z-index: 1;
+      font-size: clamp(40px, 11vw, 64px); font-weight: 800;
+      letter-spacing: -1.5px; line-height: 1.12;
+      min-height: 1.15em; margin-top: 2px;
+      white-space: nowrap; max-width: 100%;
+      padding: 0 .2em;
     }
+    .result-name .ch {
+      display: inline-block;
+      animation: charIn .6s var(--bounce) both;
+      animation-delay: calc(var(--i) * 45ms);
+      text-shadow: 0 0 28px var(--accent), 0 2px 0 rgba(0,0,0,.25);
+    }
+    @keyframes charIn {
+      0%   { transform: translateY(60%) scale(.3) rotate(-12deg); opacity: 0; }
+      100% { transform: none; opacity: 1; }
+    }
+    .result-name.idle { color: var(--text3); }
     .result-sub {
-      font-size: 15px; font-weight: 400;
+      font-size: 15px; color: var(--text2);
+      margin-top: 6px; min-height: 20px;
+    }
+    .fade-swap { animation: fadeSwap .35s ease both; }
+    @keyframes fadeSwap { from { opacity: 0; transform: translateY(6px); } }
+
+    .history {
+      display: flex; gap: 6px; justify-content: center; flex-wrap: wrap;
+      margin-top: 10px; min-height: 24px;
+    }
+    .history .pill {
+      font-size: 12px; font-weight: 600;
+      padding: 4px 10px; border-radius: 99px;
+      background: rgba(255,255,255,.08);
+      border: .5px solid rgba(255,255,255,.12);
       color: var(--text2);
-      margin-top: 14px;
-      min-height: 20px;
-      position: relative; z-index: 1;
+      display: inline-flex; align-items: center; gap: 6px;
+      animation: fadeSwap .35s ease both;
     }
+    .history .pill i { width: 7px; height: 7px; border-radius: 50%; display: block; }
+    .history .label { font-size: 12px; color: var(--text3); align-self: center; }
 
-    canvas#confetti {
-      position: absolute; inset: 0;
-      pointer-events: none;
-      border-radius: inherit;
+    /* ─── Draai-knop ────────────────────────────────────────── */
+    .side {
+      display: flex; flex-direction: column; align-items: center;
+      gap: clamp(10px, 2vh, 18px); width: 100%; max-width: 480px;
     }
-
-    /* ─── Primary CTA button (iOS 26 large) ─────────────────── */
     .spin-btn {
-      width: 100%; max-width: 420px;
-      height: 66px;
-      appearance: none; border: none;
-      border-radius: 22px;
+      width: 100%; max-width: 420px; height: 62px;
+      appearance: none; border: none; border-radius: 22px;
       background: linear-gradient(160deg, #1a8fff 0%, #0060df 100%);
       color: #fff;
-      font-size: 20px; font-weight: 700;
-      letter-spacing: -.3px;
-      cursor: pointer;
-      position: relative; overflow: hidden;
-      box-shadow:
-        0 10px 36px rgba(10,132,255,.45),
-        inset 0 1.5px 0 rgba(255,255,255,.25),
-        inset 0 -1px 0 rgba(0,0,50,.2);
-      transition: transform .1s cubic-bezier(.4,0,.2,1),
-                  box-shadow .2s, opacity .2s;
+      font-size: 19px; font-weight: 700; letter-spacing: -.3px;
+      cursor: pointer; position: relative; overflow: hidden;
+      flex-shrink: 0;
+      box-shadow: 0 10px 36px rgba(10,132,255,.45),
+                  inset 0 1.5px 0 rgba(255,255,255,.25),
+                  inset 0 -1px 0 rgba(0,0,50,.2);
+      transition: transform .15s var(--spring), box-shadow .2s, opacity .25s, filter .25s;
     }
     .spin-btn::after {
-      content: '';
-      position: absolute; inset: 0;
-      background: linear-gradient(
-        to bottom,
-        rgba(255,255,255,.18) 0%,
-        transparent 55%
-      );
+      content: ''; position: absolute; inset: 0;
+      background: linear-gradient(to bottom, rgba(255,255,255,.18) 0%, transparent 55%);
     }
-    .spin-btn:active {
-      transform: scale(.97);
-      box-shadow: 0 4px 18px rgba(10,132,255,.3);
+    .spin-btn::before { /* glans-sweep */
+      content: ''; position: absolute; top: 0; bottom: 0; width: 40%; left: -60%;
+      background: linear-gradient(100deg, transparent, rgba(255,255,255,.35), transparent);
+      transform: skewX(-20deg);
+      animation: sheen 4.5s ease-in-out 1.5s infinite;
     }
-    .spin-btn:disabled {
-      opacity: .45; transform: none; cursor: not-allowed;
-      box-shadow: none;
-    }
+    @keyframes sheen { 0%, 70% { left: -60%; } 100% { left: 130%; } }
+    .spin-btn:active { transform: scale(.97); }
+    .spin-btn:disabled { opacity: .5; filter: saturate(.5); cursor: default; transform: none; }
+    .spin-btn:disabled::before { animation: none; }
+    .kbd-hint { font-size: 12px; color: var(--text3); margin-top: -6px; display: none; }
+    @media (hover: hover) and (pointer: fine) { .kbd-hint { display: block; } }
 
     /* ─── Bottom sheet ──────────────────────────────────────── */
+    .scrim {
+      position: fixed; inset: 0; z-index: 15;
+      background: rgba(0,0,0,.4);
+      opacity: 0; pointer-events: none;
+      transition: opacity .4s ease;
+    }
+    .scrim.on { opacity: 1; pointer-events: auto; }
+
     .sheet-wrap {
       position: fixed; bottom: 0; left: 0; right: 0;
       z-index: 20;
-      transform: translateY(calc(100% - 58px - var(--safe-b)));
-      transition: transform .42s cubic-bezier(.32,.72,0,1);
+      max-height: calc(88% - var(--safe-t));
+      display: flex; flex-direction: column;
+      transform: translateY(calc(100% - var(--peek)));
+      transition: transform .5s var(--spring);
       will-change: transform;
     }
-    .sheet-wrap.open {
-      transform: translateY(0);
-    }
-
-    .sheet-puller {
-      padding: 10px 0 0;
-      text-align: center;
-      cursor: pointer;
-      /* extend touch area upward */
-      background: transparent;
-    }
-    .sheet-handle {
-      width: 38px; height: 5px;
-      border-radius: 3px;
-      background: rgba(255,255,255,.30);
-      margin: 0 auto;
-      transition: background .2s;
-    }
-    .sheet-wrap.open .sheet-handle {
-      background: rgba(255,255,255,.45);
-    }
+    .sheet-wrap.open { transform: translateY(0); }
+    .sheet-wrap.dragging { transition: none; }
 
     .sheet-body {
-      background: rgba(22,22,24,.88);
-      backdrop-filter: blur(48px) saturate(200%);
-      -webkit-backdrop-filter: blur(48px) saturate(200%);
-      border-top: .5px solid rgba(255,255,255,.14);
-      border-radius: 22px 22px 0 0;
-      padding: 14px 20px calc(14px + var(--safe-b));
+      flex: 1; min-height: 0;
+      display: flex; flex-direction: column;
+      background: rgba(28,28,32,.82);
+      backdrop-filter: blur(40px) saturate(180%);
+      -webkit-backdrop-filter: blur(40px) saturate(180%);
+      border-top: .5px solid rgba(255,255,255,.16);
+      border-radius: 26px 26px 0 0;
+      box-shadow: 0 -10px 40px rgba(0,0,0,.4);
     }
-
+    .sheet-top {
+      padding: 8px 20px 0;
+      cursor: grab; touch-action: none; user-select: none;
+      flex-shrink: 0;
+    }
+    .sheet-handle {
+      width: 38px; height: 5px; border-radius: 3px;
+      background: rgba(255,255,255,.32);
+      margin: 0 auto 10px;
+    }
     .sheet-header {
-      display: flex; align-items: center;
-      justify-content: space-between;
-      margin-bottom: 14px;
-      padding-bottom: 14px;
-      border-bottom: .5px solid var(--sep);
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 12px; padding-bottom: 14px;
     }
-    .sheet-title {
-      font-size: 17px; font-weight: 600;
+    .sheet-title { font-size: 17px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+    .count-badge {
+      font-size: 13px; font-weight: 700;
+      min-width: 24px; height: 22px; padding: 0 7px;
+      border-radius: 11px; background: var(--blue);
+      display: inline-grid; place-items: center;
+      transition: transform .3s var(--bounce);
     }
-    .reset-btn {
-      appearance: none; border: none;
-      border-radius: 50px;
-      padding: 6px 15px;
-      font-size: 15px; font-weight: 500;
-      background: rgba(255,255,255,.10);
-      color: var(--text2);
-      cursor: pointer;
-      transition: background .15s, transform .1s;
+    .count-badge.bump { animation: bump .4s var(--bounce); }
+    @keyframes bump { 50% { transform: scale(1.35); } }
+    .chev {
+      width: 30px; height: 30px; border-radius: 50%;
+      background: rgba(255,255,255,.1); border: none;
+      display: grid; place-items: center; cursor: pointer;
+      transition: transform .45s var(--spring);
     }
-    .reset-btn:active { transform: scale(.96); }
+    .open .chev { transform: rotate(180deg); }
 
-    /* ─── Toggle rows ────────────────────────────────────────── */
-    .toggles {
-      display: flex; gap: 10px;
+    .sheet-scroll {
+      overflow-y: auto; -webkit-overflow-scrolling: touch;
+      padding: 0 20px calc(18px + var(--safe-b));
+      overscroll-behavior: contain;
+    }
+
+    .add-row { display: flex; gap: 8px; margin-bottom: 12px; }
+    .name-input {
+      flex: 1; min-width: 0; height: 46px;
+      background: rgba(0,0,0,.3);
+      border: .5px solid rgba(255,255,255,.14);
+      border-radius: 14px; color: var(--text1);
+      padding: 0 14px;
+      font-size: 16px; font-family: inherit; font-weight: 500;
+      outline: none;
+      transition: border-color .2s, box-shadow .2s;
+    }
+    .name-input::placeholder { color: var(--text3); }
+    .name-input:focus { border-color: rgba(10,132,255,.7); box-shadow: 0 0 0 3px rgba(10,132,255,.22); }
+    .add-btn {
+      width: 46px; height: 46px; flex-shrink: 0;
+      border: none; border-radius: 14px;
+      background: var(--blue); cursor: pointer;
+      font-size: 24px; font-weight: 500; line-height: 1;
+      transition: transform .15s var(--spring), opacity .2s;
+    }
+    .add-btn:active { transform: scale(.9); }
+    .add-btn:disabled { opacity: .35; }
+
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; min-height: 40px; }
+    .chip {
+      display: inline-flex; align-items: center; gap: 8px;
+      height: 38px; padding: 0 6px 0 12px;
+      border-radius: 19px;
+      background: rgba(255,255,255,.08);
+      border: .5px solid rgba(255,255,255,.12);
+      font-size: 15px; font-weight: 600;
+      max-width: 100%;
+      animation: chipIn .4s var(--bounce) both;
+    }
+    .chip.out { animation: chipOut .25s ease forwards; }
+    @keyframes chipIn  { from { transform: scale(.4); opacity: 0; } }
+    @keyframes chipOut { to   { transform: scale(.4); opacity: 0; } }
+    .chip .dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+    .chip .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .chip button {
+      width: 26px; height: 26px; border-radius: 50%; flex-shrink: 0;
+      border: none; background: rgba(255,255,255,.12);
+      color: var(--text2); cursor: pointer;
+      display: grid; place-items: center; font-size: 15px; line-height: 1;
+    }
+    .chip button:active { background: rgba(255,69,58,.6); color: #fff; }
+    .chips-empty { color: var(--text3); font-size: 14px; align-self: center; }
+    .tip { font-size: 12px; color: var(--text3); margin: 4px 2px 16px; }
+
+    .group {
+      background: rgba(255,255,255,.06);
+      border: .5px solid rgba(255,255,255,.1);
+      border-radius: 16px; overflow: hidden;
       margin-bottom: 14px;
-      flex-wrap: wrap;
     }
     .toggle-row {
-      flex: 1; min-width: 150px;
-      display: flex; align-items: center; gap: 10px;
-      background: rgba(255,255,255,.07);
-      border: .5px solid rgba(255,255,255,.1);
-      border-radius: 14px;
-      padding: 10px 14px;
+      display: flex; align-items: center; gap: 12px;
+      padding: 11px 14px; min-height: 52px;
       cursor: pointer;
-      -webkit-tap-highlight-color: transparent;
     }
-    .toggle-label {
-      font-size: 14px; font-weight: 500;
-      color: var(--text2); flex: 1;
-    }
-    /* iOS-style toggle */
+    .toggle-row + .toggle-row { border-top: .5px solid var(--sep); }
+    .toggle-label { flex: 1; font-size: 15px; font-weight: 500; }
+    .toggle-label small { display: block; font-size: 12px; color: var(--text3); font-weight: 400; margin-top: 2px; }
     .sw { position: relative; width: 51px; height: 31px; flex-shrink: 0; }
-    .sw input { opacity: 0; width: 0; height: 0; position: absolute; }
+    .sw input { opacity: 0; width: 100%; height: 100%; position: absolute; margin: 0; cursor: pointer; z-index: 1; }
     .sw-track {
-      position: absolute; inset: 0;
-      border-radius: 15.5px;
+      position: absolute; inset: 0; border-radius: 15.5px;
       background: rgba(120,120,128,.32);
-      transition: background .28s cubic-bezier(.4,0,.2,1);
+      transition: background .28s ease;
     }
-    .sw input:checked + .sw-track { background: #30D158; }
+    .sw input:checked + .sw-track { background: var(--green); }
+    .sw input:focus-visible + .sw-track { outline: 2px solid var(--blue); outline-offset: 2px; }
     .sw-thumb {
       position: absolute; top: 2px; left: 2px;
-      width: 27px; height: 27px;
-      border-radius: 50%;
-      background: #fff;
-      box-shadow: 0 2px 8px rgba(0,0,0,.40);
-      transition: transform .28s cubic-bezier(.4,0,.2,1);
+      width: 27px; height: 27px; border-radius: 50%;
+      background: #fff; box-shadow: 0 2px 8px rgba(0,0,0,.4);
+      transition: transform .35s var(--spring), width .2s;
     }
     .sw input:checked ~ .sw-thumb { transform: translateX(20px); }
 
-    /* ─── Textarea ───────────────────────────────────────────── */
-    .names-input {
-      width: 100%;
-      background: rgba(0,0,0,.30);
-      border: .5px solid rgba(255,255,255,.12);
-      border-radius: 14px;
-      color: var(--text1);
-      padding: 12px 14px;
-      font-size: 16px; font-family: inherit; font-weight: 500;
-      resize: none; outline: none;
-      min-height: 110px; max-height: 160px;
-      -webkit-overflow-scrolling: touch;
-      transition: border-color .2s, box-shadow .2s;
+    .reset-btn {
+      width: 100%; height: 46px;
+      border: none; border-radius: 14px;
+      background: rgba(255,255,255,.07);
+      color: #FF6961; font-size: 15px; font-weight: 600; cursor: pointer;
     }
-    .names-input:focus {
-      border-color: rgba(10,132,255,.65);
-      box-shadow: 0 0 0 3px rgba(10,132,255,.20);
+    .reset-btn:active { background: rgba(255,255,255,.12); }
+
+    /* ─── Toast ─────────────────────────────────────────────── */
+    .toast {
+      position: fixed; left: 50%; top: calc(var(--safe-t) + 12px);
+      z-index: 40;
+      transform: translate(-50%, -140%);
+      background: rgba(40,40,46,.92);
+      backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+      border: .5px solid rgba(255,255,255,.15);
+      padding: 10px 16px; border-radius: 99px;
+      font-size: 14px; font-weight: 500;
+      display: flex; align-items: center; gap: 12px;
+      box-shadow: 0 10px 30px rgba(0,0,0,.4);
+      transition: transform .45s var(--spring);
+      white-space: nowrap;
     }
-    .input-tip {
-      font-size: 12px; color: var(--text3);
-      margin-top: 7px; padding-left: 4px;
+    .toast.show { transform: translate(-50%, 0); }
+    .toast button { border: none; background: none; color: var(--blue); font-weight: 700; cursor: pointer; font-size: 14px; }
+
+    canvas#confetti {
+      position: fixed; inset: 0; z-index: 30;
+      pointer-events: none;
+      width: 100%; height: 100%;
     }
 
-    /* ─── Animations ─────────────────────────────────────────── */
     @keyframes shake {
       0%,100% { transform: translateX(0); }
-      12%  { transform: translateX(-5px) rotate(-.5deg); }
-      25%  { transform: translateX(5px)  rotate(.5deg);  }
-      37%  { transform: translateX(-4px); }
-      50%  { transform: translateX(4px);  }
-      62%  { transform: translateX(-3px); }
-      75%  { transform: translateX(3px);  }
-      87%  { transform: translateX(-1px); }
+      20% { transform: translateX(-8px); } 40% { transform: translateX(7px); }
+      60% { transform: translateX(-5px); } 80% { transform: translateX(3px); }
     }
-    .shake { animation: shake .6s cubic-bezier(.4,0,.2,1); }
+    .shake { animation: shake .45s ease; }
 
-    @keyframes namePop {
-      0%   { transform: scale(.88); opacity: .5; }
-      60%  { transform: scale(1.06); }
-      100% { transform: scale(1);   opacity: 1; }
-    }
-    .name-pop { animation: namePop .07s ease-out; }
-
-    @keyframes winnerIn {
-      0%   { transform: scale(.65); opacity: 0; }
-      65%  { transform: scale(1.10); }
-      82%  { transform: scale(.95); }
-      100% { transform: scale(1);  opacity: 1; }
-    }
-    .winner-in { animation: winnerIn .5s cubic-bezier(.175,.885,.32,1.275); }
-
-    /* ─── iPad responsive ────────────────────────────────────── */
+    /* ─── Tablet ────────────────────────────────────────────── */
     @media (min-width: 768px) {
-      .stage { padding: 0 48px 16px; }
-      .result-card {
-        max-width: 560px;
-        padding: 52px 44px 48px;
-      }
-      .result-name { font-size: 76px; min-height: 80px; }
-      .spin-btn { max-width: 560px; height: 72px; font-size: 21px; }
+      .wheel-wrap { --size: min(70vw, 52vh, 560px); }
+      .result-name { font-size: 72px; }
+      .spin-btn { max-width: 480px; height: 68px; font-size: 20px; }
       .sheet-wrap {
-        left: 50%; right: auto;
-        width: 100%; max-width: 580px;
-        transform: translateX(-50%) translateY(calc(100% - 58px - var(--safe-b)));
+        left: 50%; right: auto; width: 100%; max-width: 580px;
+        transform: translateX(-50%) translateY(calc(100% - var(--peek)));
       }
-      .sheet-wrap.open {
-        transform: translateX(-50%) translateY(0);
-      }
+      .sheet-wrap.open { transform: translateX(-50%) translateY(0); }
     }
 
-    /* ─── iPad landscape: sidebar layout ────────────────────── */
-    @media (min-width: 1024px) {
-      .shell { flex-direction: row; overflow: hidden; }
-
-      .navbar { display: none; }
-
-      .stage {
-        flex: 1; max-width: none;
-        padding: 60px 60px 60px 80px;
-        justify-content: center; align-items: flex-start;
-      }
-      .stage > * { align-self: center; }
-
-      /* Sidebar replaces bottom sheet */
+    /* ─── Liggend tablet / desktop: zijbalk ─────────────────── */
+    @media (min-width: 1024px) and (min-height: 560px) {
+      :root { --peek: 0px; }
+      .shell { flex-direction: row; padding-bottom: var(--safe-b); }
+      .main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+      .stage { padding: 20px 48px 32px; }
+      .wheel-wrap { --size: min(48vw, 60vh, 600px); }
+      .scrim { display: none; }
       .sheet-wrap {
-        position: relative;
+        position: relative; inset: auto;
         transform: none !important;
-        left: auto; right: auto;
-        width: 360px; flex-shrink: 0;
-        display: flex; flex-direction: column;
+        width: 380px; max-width: none; max-height: none; flex-shrink: 0;
+        margin: calc(16px) 16px 16px 0;
       }
-      .sheet-puller { display: none; }
-      .sheet-body {
-        flex: 1;
-        background: rgba(22,22,24,.72);
-        backdrop-filter: blur(48px) saturate(200%);
-        -webkit-backdrop-filter: blur(48px) saturate(200%);
-        border-top: none;
-        border-left: .5px solid rgba(255,255,255,.12);
-        border-radius: 0;
-        padding: calc(var(--safe-t) + 24px) 24px
-                 calc(var(--safe-b) + 24px);
-        overflow-y: auto;
-        -webkit-overflow-scrolling: touch;
-      }
-      .sheet-header {
-        padding-top: 8px;
-      }
-      .names-input {
-        max-height: 240px;
-      }
+      .sheet-body { border-radius: 26px; border: .5px solid rgba(255,255,255,.14); }
+      .sheet-top { cursor: default; padding-top: 22px; }
+      .sheet-handle, .chev { display: none; }
+      .sheet-scroll { padding-bottom: 20px; }
+    }
+    @media (max-width: 1023px), (max-height: 559px) {
+      .main { display: contents; }
+    }
+
+    /* Kort scherm (telefoon liggend) */
+    @media (max-height: 520px) and (max-width: 1023px) {
+      .navbar { display: none; }
+      :root { --peek: calc(64px + var(--safe-b)); }
+      .sheet-header { padding-bottom: 8px; }
+      .stage { flex-direction: row; gap: 28px; padding-top: 12px; }
+      .wheel-wrap { --size: min(70vh, 46vw); }
+      .side { display: flex; flex-direction: column; align-items: center; gap: 12px; width: min(380px, 44vw); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .blob, .spin-btn::before, .rim.idle .light { animation: none !important; }
+      .wheel-wrap { animation: none; }
     }
   </style>
 </head>
 <body>
-  <!-- Animated gradient background -->
-  <div class="bg"></div>
+  <div class="bg" aria-hidden="true">
+    <div class="blob b1"></div><div class="blob b2"></div>
+    <div class="blob b3"></div><div class="blob b4"></div>
+  </div>
+  <div class="glow" id="glow" aria-hidden="true"></div>
 
-  <div class="shell" id="app">
+  <div class="shell">
+    <div class="main">
+      <header class="navbar"><h1 class="navbar-title">Wie mag beginnen?</h1></header>
 
-    <!-- ── Navigation bar ──────────────────────────────── -->
-    <div class="navbar">
-      <span class="navbar-title">Wie mag beginnen?</span>
+      <main class="stage">
+        <div class="wheel-wrap" id="wheelWrap">
+          <svg class="pointer" id="pointer" viewBox="0 0 40 46" aria-hidden="true">
+            <defs>
+              <linearGradient id="pg" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#cfd6e4"/>
+              </linearGradient>
+            </defs>
+            <path d="M20 44 L4 12 A16 16 0 1 1 36 12 Z" fill="url(#pg)" stroke="rgba(0,0,0,.25)" stroke-width="1"/>
+            <circle cx="20" cy="15" r="5.5" fill="#0A84FF"/>
+          </svg>
+
+          <svg class="rim idle" id="rim" viewBox="-200 -200 400 400" aria-hidden="true">
+            <defs>
+              <linearGradient id="rimG" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stop-color="#3a3f4d"/><stop offset=".5" stop-color="#15171e"/><stop offset="1" stop-color="#2b2f3a"/>
+              </linearGradient>
+            </defs>
+            <circle r="198" fill="url(#rimG)" stroke="rgba(255,255,255,.18)" stroke-width="1.5"/>
+            <circle r="174" fill="#0b0c11"/>
+            <g id="lights"></g>
+          </svg>
+
+          <div class="wheel" id="wheel" role="button" tabindex="-1" aria-label="Draai het rad">
+            <svg viewBox="-200 -200 400 400" aria-hidden="true">
+              <defs>
+                <radialGradient id="sheen" cx="0" cy="0" r="172" gradientUnits="userSpaceOnUse">
+                  <stop offset="0" stop-color="#fff" stop-opacity=".22"/>
+                  <stop offset=".55" stop-color="#fff" stop-opacity="0"/>
+                  <stop offset=".92" stop-color="#000" stop-opacity="0"/>
+                  <stop offset="1" stop-color="#000" stop-opacity=".35"/>
+                </radialGradient>
+              </defs>
+              <g id="segs"></g>
+              <circle r="172" fill="url(#sheen)" pointer-events="none"/>
+            </svg>
+          </div>
+
+          <button class="hub" id="hub" aria-label="Draai het rad"><span>🎲</span></button>
+          <div class="empty-wheel">Voeg minstens één naam toe</div>
+        </div>
+
+        <div class="side">
+          <section class="result" aria-live="polite">
+            <div class="result-eyebrow" id="eyebrow">Beurt voor</div>
+            <div class="result-name idle" id="pickedName">—</div>
+            <div class="result-sub" id="pickedHint">Klaar? Draai maar.</div>
+            <div class="history" id="history"></div>
+          </section>
+
+          <button class="spin-btn" id="spinBtn">🎲&nbsp; Draai</button>
+          <div class="kbd-hint">of druk op spatie</div>
+        </div>
+      </main>
     </div>
 
-    <!-- ── Main stage ──────────────────────────────────── -->
-    <div class="stage">
+    <div class="scrim" id="scrim"></div>
 
-      <!-- Result card -->
-      <div class="result-card" id="resultCard">
-        <canvas id="confetti"></canvas>
-        <div class="result-eyebrow">Beurt voor</div>
-        <div class="result-name" id="pickedName">—</div>
-        <div class="result-sub"  id="pickedHint">Klaar? Draai maar.</div>
-      </div>
-
-      <!-- Spin button -->
-      <button class="spin-btn" id="spinBtn">🎲&nbsp; Draai</button>
-
-    </div><!-- /stage -->
-
-    <!-- ── Bottom sheet / sidebar ──────────────────────── -->
-    <div class="sheet-wrap" id="sheetWrap">
-      <div class="sheet-puller" id="sheetPuller">
-        <div class="sheet-handle"></div>
-      </div>
-      <div class="sheet-body">
-        <div class="sheet-header">
-          <span class="sheet-title">Namen &amp; instellingen</span>
-          <button class="reset-btn" id="resetBtn">Reset</button>
+    <aside class="sheet-wrap" id="sheetWrap">
+      <div class="sheet-body" id="sheetBody">
+        <div class="sheet-top" id="sheetTop">
+          <div class="sheet-handle"></div>
+          <div class="sheet-header">
+            <span class="sheet-title">Spelers <span class="count-badge" id="countBadge">0</span></span>
+            <button class="chev" id="chev" aria-label="Spelers tonen of verbergen">
+              <svg width="14" height="14" viewBox="0 0 14 14"><path d="M2 9l5-5 5 5" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+          </div>
         </div>
 
-        <div class="toggles">
-          <label class="toggle-row">
-            <span class="toggle-label">Niet herhalen</span>
-            <div class="sw">
-              <input type="checkbox" id="noRepeat" checked />
-              <div class="sw-track"></div>
-              <div class="sw-thumb"></div>
-            </div>
-          </label>
-          <label class="toggle-row">
-            <span class="toggle-label">Geluid</span>
-            <div class="sw">
-              <input type="checkbox" id="sound" />
-              <div class="sw-track"></div>
-              <div class="sw-thumb"></div>
-            </div>
-          </label>
+        <div class="sheet-scroll">
+          <form class="add-row" id="addForm" autocomplete="off">
+            <input class="name-input" id="nameInput" maxlength="24"
+                   placeholder="Naam toevoegen…" enterkeyhint="done" aria-label="Naam toevoegen" />
+            <button class="add-btn" id="addBtn" type="submit" aria-label="Toevoegen">+</button>
+          </form>
+          <div class="chips" id="chips"></div>
+          <div class="tip">Tip: plak meerdere namen tegelijk, gescheiden door komma's.</div>
+
+          <div class="group">
+            <label class="toggle-row">
+              <span class="toggle-label">Niet twee keer achter elkaar<small>Wie net begon, slaat een beurt over</small></span>
+              <span class="sw"><input type="checkbox" id="noRepeat" /><span class="sw-track"></span><span class="sw-thumb"></span></span>
+            </label>
+            <label class="toggle-row">
+              <span class="toggle-label">Geluid</span>
+              <span class="sw"><input type="checkbox" id="sound" /><span class="sw-track"></span><span class="sw-thumb"></span></span>
+            </label>
+            <label class="toggle-row" id="hapticRow" hidden>
+              <span class="toggle-label">Trillen</span>
+              <span class="sw"><input type="checkbox" id="haptics" /><span class="sw-track"></span><span class="sw-thumb"></span></span>
+            </label>
+          </div>
+
+          <button class="reset-btn" id="resetBtn">Standaardnamen herstellen</button>
         </div>
-
-        <textarea class="names-input" id="namesInput"
-                  spellcheck="false" rows="6">Mama
-Papa
-Nora
-Indy</textarea>
-        <div class="input-tip">Één naam per regel • lege regels worden genegeerd</div>
       </div>
-    </div><!-- /sheet-wrap -->
+    </aside>
+  </div>
 
-  </div><!-- /shell -->
+  <div class="toast" id="toast" role="status"><span id="toastMsg"></span><button id="toastBtn">Ongedaan maken</button></div>
+  <canvas id="confetti" aria-hidden="true"></canvas>
 
   <script>
-    "use strict";
+  "use strict";
 
-    const DEFAULT_NAMES = ["Mama", "Papa", "Nora", "Indy"];
+  /* ═══════════════ Instellingen & opslag ═══════════════ */
+  const DEFAULT_NAMES = ["Mama", "Papa", "Nora", "Indy"];
+  const PALETTE = ["#0A84FF", "#BF5AF2", "#FF375F", "#FF8A00",
+                   "#22B455", "#5E5CE6", "#E0442F", "#0FA3B8"];
+  const STORE_KEY = "wie-begint:v2";
+  const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 
-    // ── DOM refs ──────────────────────────────────────────────
-    const spinBtn    = document.getElementById("spinBtn");
-    const resetBtn   = document.getElementById("resetBtn");
-    const namesInput = document.getElementById("namesInput");
-    const nameEl     = document.getElementById("pickedName");
-    const hintEl     = document.getElementById("pickedHint");
-    const noRepeat   = document.getElementById("noRepeat");
-    const soundChk   = document.getElementById("sound");
-    const resultCard = document.getElementById("resultCard");
-    const sheetWrap  = document.getElementById("sheetWrap");
-    const sheetPuller= document.getElementById("sheetPuller");
+  const state = Object.assign({
+    names: DEFAULT_NAMES.slice(),
+    noRepeat: true,
+    sound: true,
+    haptics: true,
+    history: []           // laatste winnaars, nieuwste eerst
+  }, load());
 
-    // ── Sheet open/close (phone / small tablet) ───────────────
-    let sheetOpen = false;
-    function setSheet(open) {
-      sheetOpen = open;
-      sheetWrap.classList.toggle("open", open);
+  function load() {
+    try { return JSON.parse(localStorage.getItem(STORE_KEY)) || {}; }
+    catch { return {}; }
+  }
+  function save() {
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch {}
+  }
+
+  const $ = id => document.getElementById(id);
+  const wheelWrap = $("wheelWrap"), wheel = $("wheel"), segsG = $("segs"),
+        rim = $("rim"), pointer = $("pointer"), hub = $("hub"),
+        nameEl = $("pickedName"), hintEl = $("pickedHint"), eyebrow = $("eyebrow"),
+        historyEl = $("history"), spinBtn = $("spinBtn"), glow = $("glow"),
+        sheetWrap = $("sheetWrap"), sheetTop = $("sheetTop"), scrim = $("scrim"),
+        chipsEl = $("chips"), nameInput = $("nameInput"), addForm = $("addForm"),
+        countBadge = $("countBadge");
+
+  const colorOf = i => {
+    const n = state.names.length;
+    // voorkom dat eerste en laatste vak dezelfde kleur hebben
+    if (n > 1 && i === n - 1 && i % PALETTE.length === 0) return PALETTE[3];
+    return PALETTE[i % PALETTE.length];
+  };
+
+  /* ═══════════════ Rad tekenen ═══════════════ */
+  const R = 172;
+  const NS = "http://www.w3.org/2000/svg";
+  const pt = (deg, r) => {
+    const a = deg * Math.PI / 180;
+    return [ (r * Math.sin(a)).toFixed(2), (-r * Math.cos(a)).toFixed(2) ];
+  };
+  const el = (tag, attrs) => {
+    const e = document.createElementNS(NS, tag);
+    for (const k in attrs) e.setAttribute(k, attrs[k]);
+    return e;
+  };
+
+  // lampjes in de rand
+  (function buildLights() {
+    const g = $("lights");
+    for (let i = 0; i < 24; i++) {
+      const [x, y] = pt(i * 15, 186);
+      g.appendChild(el("circle", { cx: x, cy: y, r: 4.2, class: "light" }));
     }
-    sheetPuller.addEventListener("click", () => setSheet(!sheetOpen));
-    document.addEventListener("click", e => {
-      if (sheetOpen &&
-          !sheetWrap.contains(e.target) &&
-          e.target !== spinBtn) {
-        setSheet(false);
+  })();
+
+  function renderWheel() {
+    const names = state.names, n = names.length;
+    wheelWrap.classList.toggle("is-empty", n === 0);
+    wheel.classList.remove("has-winner");
+    segsG.textContent = "";
+    if (!n) return;
+
+    const seg = 360 / n;
+    const fs = n <= 3 ? 26 : n <= 5 ? 23 : n <= 8 ? 19 : n <= 12 ? 15 : 12;
+    const maxChars = Math.max(4, Math.floor((R * 0.66) / (fs * 0.58)));
+
+    names.forEach((name, i) => {
+      const g = el("g", { class: "seg" });
+      const color = colorOf(i);
+      if (n === 1) {
+        g.appendChild(el("circle", { r: R, fill: color }));
+      } else {
+        const [x0, y0] = pt(i * seg, R), [x1, y1] = pt((i + 1) * seg, R);
+        g.appendChild(el("path", {
+          d: `M0 0 L${x0} ${y0} A${R} ${R} 0 ${seg > 180 ? 1 : 0} 1 ${x1} ${y1} Z`,
+          fill: color, stroke: "rgba(255,255,255,.22)", "stroke-width": 1.5
+        }));
       }
-    });
-
-    // ── Confetti canvas ───────────────────────────────────────
-    const canvas = document.getElementById("confetti");
-    const ctx    = canvas.getContext("2d");
-    let pieces   = [];
-    let active   = false;
-
-    function resizeCanvas() {
-      const dpr = devicePixelRatio || 1;
-      canvas.width  = Math.floor(resultCard.clientWidth  * dpr);
-      canvas.height = Math.floor(resultCard.clientHeight * dpr);
-      canvas.style.width  = resultCard.clientWidth  + "px";
-      canvas.style.height = resultCard.clientHeight + "px";
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    }
-    window.addEventListener("resize", resizeCanvas);
-    resizeCanvas();
-
-    // ── Web Audio beep ────────────────────────────────────────
-    let audioCtx = null;
-    function beep(freq = 880, dur = .07) {
-      if (!soundChk.checked) return;
-      try {
-        audioCtx = audioCtx ||
-          new (window.AudioContext || window.webkitAudioContext)();
-        const o = audioCtx.createOscillator();
-        const g = audioCtx.createGain();
-        o.type = "sine";
-        o.frequency.value = freq;
-        g.gain.value = .025;
-        o.connect(g); g.connect(audioCtx.destination);
-        o.start();
-        const t = audioCtx.currentTime + dur;
-        g.gain.exponentialRampToValueAtTime(.001, t);
-        o.stop(t);
-      } catch (_) {}
-    }
-
-    // ── Helpers ───────────────────────────────────────────────
-    let lastPick = null;
-
-    function getNames() {
-      const seen = new Set(), out = [];
-      for (const n of namesInput.value.split("\n").map(s => s.trim()).filter(Boolean)) {
-        const k = n.toLowerCase();
-        if (!seen.has(k)) { seen.add(k); out.push(n); }
-      }
-      return out;
-    }
-
-    function pickRandom(names) {
-      if (!names.length) return null;
-      if (!noRepeat.checked || names.length === 1 || lastPick == null)
-        return names[Math.floor(Math.random() * names.length)];
-      let c = lastPick, g = 0;
-      while (c === lastPick && g++ < 50)
-        c = names[Math.floor(Math.random() * names.length)];
-      return c;
-    }
-
-    // ── Spin animation ────────────────────────────────────────
-    function animatePick(final) {
-      const names = getNames();
-      const steps = Math.min(18, Math.max(8, names.length * 2));
-      let i = 0;
-
-      spinBtn.disabled = true;
-      hintEl.textContent = "Aan het draaien…";
-
-      resultCard.classList.remove("shake");
-      void resultCard.offsetWidth;
-      resultCard.classList.add("shake");
-
-      const timer = setInterval(() => {
-        const n = names[Math.floor(Math.random() * names.length)];
-        nameEl.textContent = n || "—";
-        nameEl.classList.remove("name-pop");
-        void nameEl.offsetWidth;
-        nameEl.classList.add("name-pop");
-        beep(620 + i * 28, .04);
-        i++;
-        if (i >= steps) {
-          clearInterval(timer);
-          nameEl.textContent = final;
-          nameEl.classList.remove("name-pop", "winner-in");
-          void nameEl.offsetWidth;
-          nameEl.classList.add("winner-in");
-          hintEl.textContent = "Begint maar. Geen discussies 😄";
-          beep(1100, .13);
-          setTimeout(() => beep(1420, .10), 160);
-          launchConfetti();
-          spinBtn.disabled = false;
-        }
-      }, 70);
-    }
-
-    // ── Confetti ──────────────────────────────────────────────
-    const COLORS = [
-      "#0A84FF","#30D158","#FF9F0A","#FF453A",
-      "#BF5AF2","#5AC8FA","#FFD60A","#FF6961"
-    ];
-
-    function launchConfetti() {
-      pieces = []; active = true;
-      const w = resultCard.clientWidth;
-      const h = resultCard.clientHeight;
-      for (let i = 0; i < 130; i++) {
-        pieces.push({
-          x: Math.random() * w,
-          y: -8 - Math.random() * h * .25,
-          vx: (Math.random() - .5) * 2.8,
-          vy: 2.4 + Math.random() * 3.2,
-          r:  3 + Math.random() * 4,
-          rot: Math.random() * Math.PI * 2,
-          vr: (Math.random() - .5) * .18,
-          life: 200 + Math.random() * 130,
-          color: COLORS[Math.floor(Math.random() * COLORS.length)],
-          round: Math.random() > .5
-        });
-      }
-      requestAnimationFrame(tick);
-    }
-
-    function tick() {
-      if (!active) return;
-      const w = resultCard.clientWidth;
-      const h = resultCard.clientHeight;
-      ctx.clearRect(0, 0, w, h);
-      pieces.forEach(p => {
-        p.x += p.vx; p.y += p.vy;
-        p.rot += p.vr;
-        p.vx *= .995; p.vy *= .998;
-        p.life -= 1;
-        if (p.x < -20) p.x = w + 20;
-        if (p.x > w + 20) p.x = -20;
-        ctx.save();
-        ctx.translate(p.x, p.y);
-        ctx.rotate(p.rot);
-        ctx.globalAlpha = Math.max(0, Math.min(1, p.life / 160));
-        ctx.fillStyle = p.color;
-        if (p.round) {
-          ctx.beginPath();
-          ctx.arc(0, 0, p.r, 0, Math.PI * 2);
-          ctx.fill();
-        } else {
-          ctx.fillRect(-p.r, -p.r * .6, p.r * 2, p.r * 1.2);
-        }
-        ctx.restore();
+      const mid = i * seg + seg / 2;
+      const label = name.length > maxChars ? name.slice(0, maxChars - 1) + "…" : name;
+      const t = el("text", {
+        x: R * 0.88, y: 0, "font-size": fs,
+        "text-anchor": "end", "dominant-baseline": "central",
+        transform: `rotate(${mid - 90})`
       });
-      pieces = pieces.filter(p => p.y < h + 30 && p.life > 0);
-      if (!pieces.length) {
-        active = false;
-        ctx.clearRect(0, 0, w, h);
-        return;
-      }
-      requestAnimationFrame(tick);
+      t.textContent = label;
+      g.appendChild(t);
+      segsG.appendChild(g);
+    });
+    // middenring
+    segsG.appendChild(el("circle", { r: R * 0.3, fill: "rgba(0,0,0,.18)" }));
+  }
+
+  /* ═══════════════ Geluid ═══════════════ */
+  let audioCtx = null;
+  function audio() {
+    if (!state.sound) return null;
+    try {
+      audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      return audioCtx;
+    } catch { return null; }
+  }
+  function tone(freq, dur, { type = "sine", vol = .05, at = 0 } = {}) {
+    const ac = audio(); if (!ac) return;
+    const t0 = ac.currentTime + at;
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.type = type; o.frequency.setValueAtTime(freq, t0);
+    g.gain.setValueAtTime(0, t0);
+    g.gain.linearRampToValueAtTime(vol, t0 + 0.005);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(g).connect(ac.destination);
+    o.start(t0); o.stop(t0 + dur + 0.02);
+  }
+  const tickSound = speed => tone(1500 + speed * 600, .03, { type: "triangle", vol: .06 });
+  function fanfare() {
+    [523.25, 659.25, 783.99, 1046.5].forEach((f, i) =>
+      tone(f, .5 - i * .05, { type: "triangle", vol: .07, at: i * .09 }));
+    tone(1318.5, .7, { type: "sine", vol: .05, at: .36 });
+  }
+  const pop = () => tone(660, .08, { type: "sine", vol: .05 });
+
+  /* ═══════════════ Trillen (Android) ═══════════════ */
+  const canVibrate = "vibrate" in navigator;
+  if (canVibrate) $("hapticRow").hidden = false;
+  const buzz = p => { if (canVibrate && state.haptics) try { navigator.vibrate(p); } catch {} };
+
+  /* ═══════════════ Draaien ═══════════════ */
+  let rotation = 0;      // huidige rotatie in graden
+  let spinning = false;
+  let lastWinner = state.history[0] ?? null;
+
+  function setRotation(deg) {
+    rotation = deg;
+    wheel.style.transform = `rotate(${deg}deg)`;
+  }
+  const segmentAt = (deg, n) => {
+    const a = ((-deg % 360) + 360) % 360;
+    return Math.floor(a / (360 / n)) % n;
+  };
+
+  function randomInt(max) {
+    const buf = new Uint32Array(1);
+    crypto.getRandomValues(buf);
+    return buf[0] % max;
+  }
+
+  function chooseWinner() {
+    const names = state.names;
+    let pool = names.map((_, i) => i);
+    if (state.noRepeat && names.length > 1 && lastWinner != null) {
+      const filtered = pool.filter(i => names[i].toLowerCase() !== lastWinner.toLowerCase());
+      if (filtered.length) pool = filtered;
     }
+    return pool[randomInt(pool.length)];
+  }
 
-    // ── Events ────────────────────────────────────────────────
-    spinBtn.addEventListener("click", () => {
-      const names = getNames();
-      if (!names.length) {
-        nameEl.textContent = "—";
-        hintEl.textContent = "Zet eerst namen in het lijstje 🙂";
-        return;
+  // snel starten, lang en spannend uitlopen
+  const easeOut = t => 1 - Math.pow(1 - t, 4);
+
+  function spin() {
+    if (spinning) return;
+    const n = state.names.length;
+    if (!n) {
+      wheelWrap.classList.remove("shake"); void wheelWrap.offsetWidth;
+      wheelWrap.classList.add("shake");
+      setSheet(true);
+      setTimeout(() => nameInput.focus(), 350);
+      return;
+    }
+    audio(); // iOS: audio ontgrendelen binnen gebruikersactie
+
+    const winner = chooseWinner();
+    const seg = 360 / n;
+    const offset = seg * (0.15 + Math.random() * 0.7);   // niet precies op de rand
+    const target = ((360 - (winner * seg + offset)) % 360 + 360) % 360;
+    const current = ((rotation % 360) + 360) % 360;
+    const quick = reducedMotion.matches;
+    const turns = quick ? 1 : 5 + randomInt(3);
+    const delta = turns * 360 + ((target - current + 360) % 360);
+    const start = rotation, end = rotation + delta;
+    const duration = quick ? 1200 : 4600 + Math.random() * 1200;
+
+    setSpinning(true);
+    let lastSeg = segmentAt(start, n);
+    let lightPhase = 0, lastLightSwap = 0;
+    const t0 = performance.now();
+
+    // kort "aanzetten" terug, daarna los
+    const frame = now => {
+      const t = Math.min(1, (now - t0) / duration);
+      const pos = start + delta * easeOut(t);
+      setRotation(pos);
+
+      const s = segmentAt(pos, n);
+      if (s !== lastSeg && n > 1) {
+        lastSeg = s;
+        const speed = 1 - t;
+        tickSound(speed);
+        kickPointer(speed);
+        if (t > .55) buzz(8);
       }
-      const final = pickRandom(names);
-      lastPick = final;
-      animatePick(final);
-    });
+      // lampjes knipperen sneller naarmate het rad sneller draait
+      if (now - lastLightSwap > 60 + t * 260) {
+        lastLightSwap = now; lightPhase ^= 1;
+        rim.classList.toggle("phase-a", !lightPhase);
+        rim.classList.toggle("phase-b", !!lightPhase);
+      }
 
-    resetBtn.addEventListener("click", () => {
-      namesInput.value = DEFAULT_NAMES.join("\n");
-      lastPick = null;
-      nameEl.textContent = "—";
-      hintEl.textContent = "Klaar? Draai maar.";
+      if (t < 1) requestAnimationFrame(frame);
+      else finish(winner);
+    };
+    requestAnimationFrame(frame);
+  }
+
+  function kickPointer(speed) {
+    if (reducedMotion.matches) return;
+    const amp = 10 + speed * 16;
+    pointer.animate(
+      [{ transform: "translateX(-50%) rotate(0deg)" },
+       { transform: `translateX(-50%) rotate(${-amp}deg)` },
+       { transform: "translateX(-50%) rotate(0deg)" }],
+      { duration: 90 + (1 - speed) * 140, easing: "ease-out" });
+  }
+
+  function setSpinning(on) {
+    spinning = on;
+    spinBtn.disabled = on;
+    hub.disabled = on;
+    wheelWrap.classList.toggle("spinning", on);
+    $("sheetBody").inert = on;
+    rim.classList.remove("idle", "win", "phase-a", "phase-b");
+    if (on) {
+      setSheet(false);
+      glow.classList.remove("on");
+      wheel.classList.remove("has-winner");
+      segsG.querySelectorAll(".win").forEach(e => e.classList.remove("win"));
+      eyebrow.textContent = "Het rad draait…";
+      nameEl.className = "result-name idle";
+      nameEl.style.fontSize = "";
+      nameEl.textContent = "…";
+      setHint("Wie zal het worden?");
+    }
+  }
+
+  function finish(index) {
+    const name = state.names[index];
+    const color = colorOf(index);
+    lastWinner = name;
+    state.history = [name, ...state.history].slice(0, 6);
+    save();
+
+    setSpinning(false);
+    rim.classList.add("win");
+    setTimeout(() => { rim.classList.remove("win"); rim.classList.add("idle"); }, 2200);
+
+    // winnend vak uitlichten
+    wheel.classList.add("has-winner");
+    segsG.children[index]?.classList.add("win");
+
+    document.documentElement.style.setProperty("--accent", color);
+    glow.classList.add("on");
+
+    eyebrow.textContent = "Beurt voor";
+    nameEl.className = "result-name";
+    nameEl.textContent = "";
+    const len = [...name].length;
+    nameEl.style.fontSize = len > 8 ? `min(${Math.round(560 / len)}px, ${Math.round(90 / len)}vw)` : "";
+    [...name].forEach((c, i) => {
+      const s = document.createElement("span");
+      s.className = "ch"; s.style.setProperty("--i", i);
+      s.textContent = c === " " ? " " : c;
+      nameEl.appendChild(s);
     });
+    setHint(pickCheer(name));
+    renderHistory();
+
+    // de wijzer "landt"
+    pointer.animate(
+      [{ transform: "translateX(-50%) translateY(0) scale(1)" },
+       { transform: "translateX(-50%) translateY(-8%) scale(1.15)" },
+       { transform: "translateX(-50%) translateY(0) scale(1)" }],
+      { duration: 500, easing: "cubic-bezier(.175,.885,.32,1.275)" });
+
+    fanfare();
+    buzz([30, 60, 40]);
+    celebrate(color);
+  }
+
+  const CHEERS = [
+    n => `${n} mag beginnen. Geen discussies 😄`,
+    n => `Het rad heeft gesproken! 🎉`,
+    n => `Aan jou de eer, ${n}!`,
+    n => `Succes ${n}, laat zien wat je kan 💪`,
+    n => `Eerste zet voor ${n} 🚀`,
+  ];
+  const pickCheer = n => CHEERS[randomInt(CHEERS.length)](n);
+
+  function setHint(text) {
+    hintEl.textContent = text;
+    hintEl.classList.remove("fade-swap"); void hintEl.offsetWidth;
+    hintEl.classList.add("fade-swap");
+  }
+
+  function renderHistory() {
+    historyEl.textContent = "";
+    const prev = state.history.slice(1, 5);
+    if (!prev.length) return;
+    const lbl = document.createElement("span");
+    lbl.className = "label"; lbl.textContent = "Eerder:";
+    historyEl.appendChild(lbl);
+    prev.forEach(n => {
+      const i = state.names.findIndex(x => x.toLowerCase() === n.toLowerCase());
+      const p = document.createElement("span");
+      p.className = "pill";
+      const dot = document.createElement("i");
+      dot.style.background = i >= 0 ? colorOf(i) : "#888";
+      p.append(dot, n);
+      historyEl.appendChild(p);
+    });
+  }
+
+  /* ═══════════════ Confetti ═══════════════ */
+  const canvas = $("confetti"), ctx = canvas.getContext("2d");
+  let parts = [], confettiRunning = false, lastT = 0;
+  function sizeCanvas() {
+    const dpr = Math.min(devicePixelRatio || 1, 2);
+    canvas.width = innerWidth * dpr; canvas.height = innerHeight * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  addEventListener("resize", sizeCanvas); sizeCanvas();
+
+  function burst(x, y, count, angle, spread, power, colors) {
+    for (let i = 0; i < count; i++) {
+      const a = (angle + (Math.random() - .5) * spread) * Math.PI / 180;
+      const v = power * (.55 + Math.random() * .6);
+      parts.push({
+        x, y,
+        vx: Math.cos(a) * v, vy: Math.sin(a) * v,
+        w: 6 + Math.random() * 6, h: 4 + Math.random() * 6,
+        rot: Math.random() * 6.28, vr: (Math.random() - .5) * .3,
+        flip: Math.random() * 6.28, vf: .08 + Math.random() * .15,
+        color: colors[randomInt(colors.length)],
+        shape: Math.random() < .25 ? 1 : 0,
+        life: 1, decay: .004 + Math.random() * .004
+      });
+    }
+    if (!confettiRunning) { confettiRunning = true; lastT = performance.now(); requestAnimationFrame(drawConfetti); }
+  }
+
+  function celebrate(color) {
+    const colors = [color, color, "#FFD60A", "#FFFFFF", ...PALETTE];
+    const W = innerWidth, H = innerHeight;
+    const r = wheelWrap.getBoundingClientRect();
+    const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    const scale = Math.min(1.4, Math.max(.8, W / 700));
+    if (reducedMotion.matches) { burst(cx, cy, 40, -90, 360, 6, colors); return; }
+    burst(cx, cy, 90, -90, 360, 13 * scale, colors);
+    setTimeout(() => {
+      burst(0, H * .85, 70, -60, 30, 22 * scale, colors);
+      burst(W, H * .85, 70, -120, 30, 22 * scale, colors);
+    }, 180);
+  }
+
+  function drawConfetti(now) {
+    const dt = Math.min(3, (now - lastT) / 16.67); lastT = now;
+    ctx.clearRect(0, 0, innerWidth, innerHeight);
+    for (const p of parts) {
+      p.vx *= Math.pow(.985, dt); p.vy = p.vy * Math.pow(.985, dt) + .32 * dt;
+      p.x += p.vx * dt; p.y += p.vy * dt;
+      p.rot += p.vr * dt; p.flip += p.vf * dt;
+      p.life -= p.decay * dt;
+      ctx.save();
+      ctx.translate(p.x, p.y); ctx.rotate(p.rot);
+      ctx.scale(1, Math.cos(p.flip));
+      ctx.globalAlpha = Math.max(0, Math.min(1, p.life * 2));
+      ctx.fillStyle = p.color;
+      if (p.shape) { ctx.beginPath(); ctx.arc(0, 0, p.w / 2.4, 0, 6.28); ctx.fill(); }
+      else ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+      ctx.restore();
+    }
+    parts = parts.filter(p => p.life > 0 && p.y < innerHeight + 40);
+    if (parts.length) requestAnimationFrame(drawConfetti);
+    else { confettiRunning = false; ctx.clearRect(0, 0, innerWidth, innerHeight); }
+  }
+
+  /* ═══════════════ Namenlijst ═══════════════ */
+  function renderChips(animateIndex = -1) {
+    chipsEl.textContent = "";
+    if (!state.names.length) {
+      const e = document.createElement("span");
+      e.className = "chips-empty"; e.textContent = "Nog geen spelers";
+      chipsEl.appendChild(e);
+    }
+    state.names.forEach((name, i) => {
+      const c = document.createElement("span");
+      c.className = "chip";
+      if (animateIndex !== -2 && i !== animateIndex) c.style.animation = "none";
+      const dot = document.createElement("span");
+      dot.className = "dot"; dot.style.background = colorOf(i);
+      const nm = document.createElement("span");
+      nm.className = "nm"; nm.textContent = name;
+      const x = document.createElement("button");
+      x.type = "button"; x.textContent = "✕";
+      x.setAttribute("aria-label", `${name} verwijderen`);
+      x.addEventListener("click", () => removeName(i, c));
+      c.append(dot, nm, x);
+      chipsEl.appendChild(c);
+    });
+    countBadge.textContent = state.names.length;
+    countBadge.classList.remove("bump"); void countBadge.offsetWidth;
+    countBadge.classList.add("bump");
+  }
+
+  function namesChanged(animateIndex) {
+    save();
+    renderChips(animateIndex);
+    renderWheel();
+    glow.classList.remove("on");
+    renderHistory();
+  }
+
+  function addNames(raw) {
+    const parts = raw.split(/[,\n;]+/).map(s => s.trim().slice(0, 24)).filter(Boolean);
+    let added = 0;
+    for (const p of parts) {
+      if (state.names.length >= 30) { showToast("Maximaal 30 spelers"); break; }
+      if (state.names.some(n => n.toLowerCase() === p.toLowerCase())) {
+        if (parts.length === 1) { showToast(`${p} staat er al in`); }
+        continue;
+      }
+      state.names.push(p); added++;
+    }
+    if (added) { pop(); namesChanged(added === 1 ? state.names.length - 1 : -2); }
+    return added;
+  }
+
+  function removeName(i, chipEl) {
+    if (spinning) return;
+    const removed = state.names[i];
+    chipEl.classList.add("out");
+    setTimeout(() => {
+      state.names.splice(i, 1);
+      namesChanged();
+      showToast(`${removed} verwijderd`, () => {
+        state.names.splice(Math.min(i, state.names.length), 0, removed);
+        namesChanged(i);
+      });
+    }, 200);
+  }
+
+  addForm.addEventListener("submit", e => {
+    e.preventDefault();
+    if (addNames(nameInput.value)) nameInput.value = "";
+    updateAddBtn();
+  });
+  nameInput.addEventListener("paste", e => {
+    const text = (e.clipboardData || window.clipboardData).getData("text");
+    if (/[,\n;]/.test(text)) { e.preventDefault(); addNames(text); }
+  });
+  const updateAddBtn = () => { $("addBtn").disabled = !nameInput.value.trim(); };
+  nameInput.addEventListener("input", updateAddBtn);
+
+  $("resetBtn").addEventListener("click", () => {
+    const before = { names: state.names.slice(), history: state.history.slice() };
+    state.names = DEFAULT_NAMES.slice();
+    state.history = []; lastWinner = null;
+    namesChanged(-2);
+    nameEl.className = "result-name idle"; nameEl.textContent = "—";
+    eyebrow.textContent = "Beurt voor";
+    setHint("Klaar? Draai maar.");
+    showToast("Namen hersteld", () => {
+      state.names = before.names; state.history = before.history;
+      lastWinner = state.history[0] ?? null;
+      namesChanged(-2);
+    });
+  });
+
+  /* ═══════════════ Toggles ═══════════════ */
+  for (const key of ["noRepeat", "sound", "haptics"]) {
+    const input = $(key);
+    input.checked = !!state[key];
+    input.addEventListener("change", () => {
+      state[key] = input.checked; save();
+      if (key === "sound" && input.checked) pop();
+      if (key === "haptics" && input.checked) buzz(20);
+    });
+  }
+
+  /* ═══════════════ Toast ═══════════════ */
+  let toastTimer, toastUndo = null;
+  function showToast(msg, undo) {
+    $("toastMsg").textContent = msg;
+    $("toastBtn").hidden = !undo;
+    toastUndo = undo || null;
+    $("toast").classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => $("toast").classList.remove("show"), 3500);
+  }
+  $("toastBtn").addEventListener("click", () => {
+    if (toastUndo) toastUndo();
+    toastUndo = null;
+    $("toast").classList.remove("show");
+  });
+
+  /* ═══════════════ Bottom sheet (met slepen) ═══════════════ */
+  const isSidebar = () => matchMedia("(min-width: 1024px) and (min-height: 560px)").matches;
+  const isTablet = () => matchMedia("(min-width: 768px)").matches;
+  let sheetOpen = false;
+  function setSheet(open) {
+    if (isSidebar()) return;
+    sheetOpen = open;
+    sheetWrap.classList.toggle("open", open);
+    scrim.classList.toggle("on", open);
+    if (!open && document.activeElement === nameInput) nameInput.blur();
+  }
+  scrim.addEventListener("click", () => setSheet(false));
+  $("chev").addEventListener("click", e => { e.stopPropagation(); setSheet(!sheetOpen); });
+
+  let drag = null;
+  sheetTop.addEventListener("pointerdown", e => {
+    if (isSidebar() || e.target.closest("button")) return;
+    const h = sheetWrap.offsetHeight;
+    const peek = parseFloat(getComputedStyle(sheetWrap).getPropertyValue("--peek")) || 76;
+    drag = { y0: e.clientY, base: sheetOpen ? 0 : h - peek - safeBottom(), max: h - peek - safeBottom(), moved: false, t0: performance.now() };
+    sheetTop.setPointerCapture(e.pointerId);
+  });
+  sheetTop.addEventListener("pointermove", e => {
+    if (!drag) return;
+    const dy = e.clientY - drag.y0;
+    if (Math.abs(dy) > 4) drag.moved = true;
+    if (!drag.moved) return;
+    sheetWrap.classList.add("dragging");
+    let y = drag.base + dy;
+    if (y < 0) y = y / 4;   // rubberband
+    y = Math.min(drag.max, y);
+    drag.y = y; drag.dy = dy;
+    sheetWrap.style.transform = (isTablet() ? "translateX(-50%) " : "") + `translateY(${y}px)`;
+  });
+  const endDrag = () => {
+    if (!drag) return;
+    sheetWrap.classList.remove("dragging");
+    sheetWrap.style.transform = "";
+    if (!drag.moved) setSheet(!sheetOpen);
+    else {
+      const v = drag.dy / (performance.now() - drag.t0);   // px/ms
+      if (Math.abs(v) > .5) setSheet(v < 0);
+      else setSheet(drag.y < drag.max / 2);
+    }
+    drag = null;
+  };
+  sheetTop.addEventListener("pointerup", endDrag);
+  sheetTop.addEventListener("pointercancel", endDrag);
+  function safeBottom() {
+    const probe = document.createElement("div");
+    probe.style.cssText = "position:fixed;height:env(safe-area-inset-bottom,0px)";
+    document.body.appendChild(probe);
+    const v = probe.offsetHeight; probe.remove(); return v;
+  }
+
+  /* ═══════════════ Bediening ═══════════════ */
+  spinBtn.addEventListener("click", spin);
+  hub.addEventListener("click", spin);
+  wheel.addEventListener("click", spin);
+  document.addEventListener("keydown", e => {
+    if (e.key === "Escape") { setSheet(false); return; }
+    const typing = /INPUT|TEXTAREA/.test(document.activeElement?.tagName);
+    if (typing) return;
+    if (e.code === "Space" || (e.key === "Enter" && document.activeElement === document.body)) {
+      e.preventDefault(); spin();
+    }
+  });
+
+  /* ═══════════════ Start ═══════════════ */
+  renderChips(-1);
+  renderWheel();
+  setRotation(-(360 / Math.max(1, state.names.length)) / 2); // wijzer midden in een vak
+  renderHistory();
+  updateAddBtn();
   </script>
 </body>
 </html>

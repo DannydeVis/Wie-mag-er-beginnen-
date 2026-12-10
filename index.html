@@ -37,7 +37,7 @@
     html, body {
       height: 100%; width: 100%;
       overflow: hidden;
-      background: #04060f;
+      background: #17151d;
       font-family: -apple-system, "SF Pro Display", "SF Pro Text",
                    BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
       color: var(--text1);
@@ -51,7 +51,8 @@
     :focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; }
 
     /* ─── Achtergrond: bewegende lichtbollen (GPU-vriendelijk) ─── */
-    .bg { position: fixed; inset: 0; z-index: 0; overflow: hidden; }
+    .bg { position: fixed; top: 0; left: 0; right: 0; height: 100vh; height: 100lvh;
+           z-index: 0; overflow: hidden; background: #04060f; }
     .blob {
       position: absolute; border-radius: 50%;
       filter: blur(70px); opacity: .55;
@@ -300,6 +301,8 @@
     }
     .sheet-wrap.open { transform: translateY(0); }
     .sheet-wrap.dragging { transition: none; }
+    .sheet-scroll { transition: opacity .3s ease, visibility .3s; }
+    .sheet-wrap:not(.open):not(.dragging) .sheet-scroll { opacity: 0; visibility: hidden; }
 
     .sheet-body {
       flex: 1; min-height: 0;
@@ -310,6 +313,11 @@
       border-top: .5px solid rgba(255,255,255,.16);
       border-radius: 26px 26px 0 0;
       box-shadow: 0 -10px 40px rgba(0,0,0,.4);
+      position: relative;
+    }
+    .sheet-body::after { /* loopt door onder de onderrand (iOS Safari) */
+      content: ''; position: absolute; left: 0; right: 0; top: 100%;
+      height: 50vh; background: #1c1b21;
     }
     .sheet-top {
       padding: 8px 20px 0;
@@ -456,9 +464,9 @@
     .toast button { border: none; background: none; color: var(--blue); font-weight: 700; cursor: pointer; font-size: 14px; }
 
     canvas#confetti {
-      position: fixed; inset: 0; z-index: 30;
+      position: fixed; top: 0; left: 0; z-index: 30;
       pointer-events: none;
-      width: 100%; height: 100%;
+      width: 100vw; height: 100vh; height: 100lvh;
     }
 
     @keyframes shake {
@@ -495,6 +503,8 @@
         margin: calc(16px) 16px 16px 0;
       }
       .sheet-body { border-radius: 26px; border: .5px solid rgba(255,255,255,.14); }
+      .sheet-body::after { display: none; }
+      .sheet-wrap .sheet-scroll { opacity: 1 !important; visibility: visible !important; }
       .sheet-top { cursor: default; padding-top: 22px; }
       .sheet-handle, .chev { display: none; }
       .sheet-scroll { padding-bottom: 20px; }
@@ -967,11 +977,19 @@
   /* ═══════════════ Confetti ═══════════════ */
   const canvas = $("confetti"), ctx = canvas.getContext("2d");
   let parts = [], confettiRunning = false, lastT = 0;
+  let cw = 0, ch = 0;
   function sizeCanvas() {
     const dpr = Math.min(devicePixelRatio || 1, 2);
-    canvas.width = innerWidth * dpr; canvas.height = innerHeight * dpr;
+    cw = canvas.clientWidth; ch = canvas.clientHeight;
+    canvas.width = Math.round(cw * dpr); canvas.height = Math.round(ch * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
+  function clearCanvas() {
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.restore();
+  }
+  new ResizeObserver(sizeCanvas).observe(canvas);
   addEventListener("resize", sizeCanvas); sizeCanvas();
 
   function burst(x, y, count, angle, spread, power, colors) {
@@ -994,7 +1012,7 @@
 
   function celebrate(color) {
     const colors = [color, color, "#FFD60A", "#FFFFFF", ...PALETTE];
-    const W = innerWidth, H = innerHeight;
+    const W = cw, H = Math.min(ch, innerHeight);
     const r = wheelWrap.getBoundingClientRect();
     const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
     const scale = Math.min(1.4, Math.max(.8, W / 700));
@@ -1008,7 +1026,7 @@
 
   function drawConfetti(now) {
     const dt = Math.min(3, (now - lastT) / 16.67); lastT = now;
-    ctx.clearRect(0, 0, innerWidth, innerHeight);
+    clearCanvas();
     for (const p of parts) {
       p.vx *= Math.pow(.985, dt); p.vy = p.vy * Math.pow(.985, dt) + .32 * dt;
       p.x += p.vx * dt; p.y += p.vy * dt;
@@ -1023,9 +1041,9 @@
       else ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
       ctx.restore();
     }
-    parts = parts.filter(p => p.life > 0 && p.y < innerHeight + 40);
+    parts = parts.filter(p => p.life > 0 && p.y < ch + 40);
     if (parts.length) requestAnimationFrame(drawConfetti);
-    else { confettiRunning = false; ctx.clearRect(0, 0, innerWidth, innerHeight); }
+    else { confettiRunning = false; clearCanvas(); }
   }
 
   /* ═══════════════ Namenlijst ═══════════════ */
